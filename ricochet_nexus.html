@@ -1,0 +1,3432 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RICOCHET NEXUS</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+    :root {
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff007f;
+      --neon-green: #00ff88;
+      --neon-orange: #ff6600;
+      --neon-purple: #aa00ff;
+      --neon-yellow: #ffdd00;
+      --dark-bg: #050510;
+      --panel-bg: rgba(0, 5, 20, 0.95);
+      --text-primary: #e0f0ff;
+      --text-secondary: #6080a0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--dark-bg);
+      color: var(--text-primary);
+      font-family: 'Share Tech Mono', monospace;
+      overflow: hidden;
+      user-select: none;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: linear-gradient(180deg, rgba(0, 0, 30, 0.95) 0%, transparent 100%);
+      z-index: 10;
+      border-bottom: 1px solid rgba(0, 245, 255, 0.15);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 60px;
+    }
+
+    .hud-label {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px var(--neon-cyan);
+    }
+
+    .hud-value.lives {
+      color: var(--neon-pink);
+      text-shadow: 0 0 10px var(--neon-pink);
+    }
+
+    .hud-value.combo {
+      color: var(--neon-yellow);
+      text-shadow: 0 0 10px var(--neon-yellow);
+    }
+
+    .hud-value.level {
+      color: var(--neon-green);
+      text-shadow: 0 0 10px var(--neon-green);
+    }
+
+    #env-indicator {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid currentColor;
+      letter-spacing: 1px;
+    }
+
+    #canvas-container {
+      position: relative;
+      margin-top: 48px;
+    }
+
+    #gameCanvas {
+      display: block;
+      cursor: none;
+    }
+
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 2, 15, 0.9);
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    .overlay-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .overlay-subtitle {
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: var(--text-secondary);
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .menu-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 12px 32px;
+      margin: 6px;
+      border: 1px solid var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.05);
+      color: var(--neon-cyan);
+      cursor: pointer;
+      text-transform: uppercase;
+      border-radius: 2px;
+      transition: all 0.2s;
+      min-width: 200px;
+    }
+
+    .menu-btn:hover {
+      background: rgba(0, 245, 255, 0.15);
+      box-shadow: 0 0 20px rgba(0, 245, 255, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .menu-btn.primary {
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+      background: rgba(0, 255, 136, 0.05);
+    }
+
+    .menu-btn.primary:hover {
+      background: rgba(0, 255, 136, 0.15);
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+    }
+
+    .menu-btn.danger {
+      border-color: var(--neon-pink);
+      color: var(--neon-pink);
+      background: rgba(255, 0, 127, 0.05);
+    }
+
+    .menu-btn.danger:hover {
+      background: rgba(255, 0, 127, 0.15);
+      box-shadow: 0 0 20px rgba(255, 0, 127, 0.3);
+    }
+
+    #powerup-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .powerup-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .powerup-timer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--neon-cyan);
+    }
+
+    #level-announce {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 30px var(--neon-cyan);
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #combo-display {
+      position: absolute;
+      top: 60px;
+      right: 16px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 20px var(--neon-yellow);
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .score-popup {
+      position: absolute;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 15;
+      animation: scoreFloat 1s ease-out forwards;
+    }
+
+    @keyframes scoreFloat {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-60px) scale(0.8);
+      }
+    }
+
+    .level-select-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+      max-width: 500px;
+    }
+
+    .level-card {
+      padding: 16px 12px;
+      border: 1px solid rgba(0, 245, 255, 0.2);
+      background: rgba(0, 245, 255, 0.03);
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .level-card:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.08);
+      box-shadow: 0 0 15px rgba(0, 245, 255, 0.2);
+    }
+
+    .level-card .lc-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--neon-cyan);
+    }
+
+    .level-card .lc-name {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .level-card .lc-env {
+      font-size: 9px;
+      letter-spacing: 2px;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid currentColor;
+      display: inline-block;
+    }
+
+    #boss-bar {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .boss-label {
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--neon-pink);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .boss-hp-outer {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 0, 127, 0.15);
+      border: 1px solid var(--neon-pink);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .boss-hp-inner {
+      height: 100%;
+      background: linear-gradient(90deg, #ff007f, #ff4488);
+      transition: width 0.3s;
+      border-radius: 4px;
+      box-shadow: 0 0 8px var(--neon-pink);
+    }
+
+    .boss-phase {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--neon-pink);
+      margin-top: 3px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Combo</span>
+          <span class="hud-value combo" id="hud-combo">x1</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <span id="env-indicator">QUANTUM FIELD</span>
+      </div>
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">Level</span>
+          <span class="hud-value level" id="hud-level">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Lives</span>
+          <span class="hud-value lives" id="hud-lives">3</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="boss-bar">
+      <div class="boss-label" id="boss-name">CORE SENTINEL</div>
+      <div class="boss-hp-outer">
+        <div class="boss-hp-inner" id="boss-hp-inner" style="width:100%"></div>
+      </div>
+      <div class="boss-phase" id="boss-phase">PHASE 1</div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="gameCanvas"></canvas>
+      <div id="level-announce"></div>
+      <div id="combo-display"></div>
+      <div id="powerup-bar"></div>
+    </div>
+
+    <div id="overlay">
+      <div class="overlay-title">RICOCHET<br>NEXUS</div>
+      <div class="overlay-subtitle">QUANTUM BRICK DESTRUCTION SYSTEM v2.0</div>
+      <button class="menu-btn primary" id="btn-start">INITIALIZE SEQUENCE</button>
+      <button class="menu-btn" id="btn-levels">SELECT LEVEL</button>
+      <button class="menu-btn" id="btn-editor">LEVEL EDITOR</button>
+      <div style="margin-top:20px;font-size:10px;color:var(--text-secondary);letter-spacing:2px;">
+        MOUSE / ARROW KEYS · SPACE TO LAUNCH · P TO PAUSE
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ============================================================
+    //  CONSTANTS & CONFIG
+    // ============================================================
+    const CFG = {
+      GAME_W: 800,
+      GAME_H: 560,
+      PADDLE_W: 100,
+      PADDLE_H: 14,
+      BALL_R: 7,
+      BALL_SPEED: 5.5,
+      BRICK_COLS: 12,
+      BRICK_ROWS: 8,
+      BRICK_W: 58,
+      BRICK_H: 22,
+      BRICK_MARGIN: 4,
+      BRICK_TOP: 72,
+      BRICK_LEFT: 28,
+      MAX_LIVES: 3,
+      FPS: 60,
+    };
+
+    // ============================================================
+    //  ENVIRONMENT DEFINITIONS
+    // ============================================================
+    const ENVIRONMENTS = {
+      quantum: {
+        name: 'QUANTUM FIELD',
+        color: '#00f5ff',
+        bgColor: '#020a18',
+        gridColor: 'rgba(0,245,255,0.04)',
+        gravity: { x: 0, y: 0 },
+        friction: 1.0,
+        ballSpeedMod: 1.0,
+        unstableReflections: true,
+        desc: 'Unstable quantum reflections',
+      },
+      cryo: {
+        name: 'CRYO STATION',
+        color: '#88ccff',
+        bgColor: '#020e1a',
+        gridColor: 'rgba(136,204,255,0.04)',
+        gravity: { x: 0, y: 0 },
+        friction: 0.998,
+        ballSpeedMod: 0.85,
+        slipperyPaddle: true,
+        slowZones: true,
+        desc: 'Ice physics, slippery surfaces',
+      },
+      jungle: {
+        name: 'BIO JUNGLE',
+        color: '#00ff88',
+        bgColor: '#02100a',
+        gridColor: 'rgba(0,255,136,0.04)',
+        gravity: { x: 0, y: 0.02 },
+        friction: 0.999,
+        ballSpeedMod: 1.0,
+        regenBricks: true,
+        desc: 'Organic, regenerating bricks',
+      },
+      reactor: {
+        name: 'REACTOR CORE',
+        color: '#ff6600',
+        bgColor: '#150500',
+        gridColor: 'rgba(255,102,0,0.04)',
+        gravity: { x: 0, y: 0 },
+        friction: 1.0,
+        ballSpeedMod: 1.2,
+        heatZones: true,
+        desc: 'Heat zones, speed boosts',
+      },
+      space: {
+        name: 'SPACE ORBIT',
+        color: '#aa00ff',
+        bgColor: '#050010',
+        gridColor: 'rgba(170,0,255,0.04)',
+        gravity: { x: 0, y: -0.008 },
+        friction: 1.0,
+        ballSpeedMod: 0.95,
+        driftObjects: true,
+        lowGravity: true,
+        desc: 'Low gravity, drifting debris',
+      },
+    };
+
+    // ============================================================
+    //  UTILITIES
+    // ============================================================
+    const $ = id => document.getElementById(id);
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const randInt = (a, b) => Math.floor(rand(a, b + 1));
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+    function hexToRgb(hex) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return { r, g, b };
+    }
+
+    function rgbStr(hex, a = 1) {
+      const { r, g, b } = hexToRgb(hex);
+      return `rgba(${r},${g},${b},${a})`;
+    }
+
+    // ============================================================
+    //  PARTICLE SYSTEM
+    // ============================================================
+    class ParticleSystem {
+      constructor() { this.particles = []; }
+
+      emit(x, y, opts = {}) {
+        const count = opts.count || 8;
+        for (let i = 0; i < count; i++) {
+          const angle = opts.angle !== undefined
+            ? opts.angle + rand(-opts.spread || -Math.PI, opts.spread || Math.PI)
+            : rand(0, Math.PI * 2);
+          const speed = rand(opts.minSpeed || 0.5, opts.maxSpeed || 3);
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1.0,
+            decay: rand(0.02, 0.05),
+            size: rand(opts.minSize || 1, opts.maxSize || 4),
+            color: opts.color || '#00f5ff',
+            glow: opts.glow !== false,
+            type: opts.type || 'spark',
+          });
+        }
+      }
+
+      emitExplosion(x, y, color, count = 20) {
+        this.emit(x, y, { count, color, minSpeed: 1, maxSpeed: 6, minSize: 2, maxSize: 6, glow: true });
+        this.emit(x, y, { count: count / 2, color: '#ffffff', minSpeed: 0.5, maxSpeed: 2, minSize: 1, maxSize: 3 });
+      }
+
+      update() {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx; p.y += p.vy;
+          p.vx *= 0.97; p.vy *= 0.97;
+          p.vy += 0.05;
+          p.life -= p.decay;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+      }
+
+      draw(ctx) {
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          if (p.glow) {
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = p.color;
+          }
+          ctx.fillStyle = p.color;
+          if (p.type === 'spark') {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.type === 'square') {
+            ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    // ============================================================
+    //  SCREEN SHAKE
+    // ============================================================
+    class ScreenShake {
+      constructor() { this.intensity = 0; this.x = 0; this.y = 0; }
+
+      shake(amt) { this.intensity = Math.max(this.intensity, amt); }
+
+      update() {
+        if (this.intensity > 0.1) {
+          this.x = (Math.random() - 0.5) * this.intensity;
+          this.y = (Math.random() - 0.5) * this.intensity;
+          this.intensity *= 0.85;
+        } else {
+          this.x = 0; this.y = 0; this.intensity = 0;
+        }
+      }
+    }
+
+    // ============================================================
+    //  BRICK DEFINITIONS
+    // ============================================================
+    const BRICK_TYPES = {
+      normal: { hp: 1, color: '#2255aa', hitColor: '#4488ff', points: 10, name: 'Normal' },
+      heavy: { hp: 3, color: '#884400', hitColor: '#ffaa00', points: 30, name: 'Heavy' },
+      indestructible: { hp: Infinity, color: '#334455', hitColor: '#667788', points: 0, name: 'Wall' },
+      explosive: { hp: 1, color: '#aa2200', hitColor: '#ff4400', points: 20, name: 'Explosive' },
+      regenerating: { hp: 1, color: '#004422', hitColor: '#00ff88', points: 15, name: 'Regen', regenTime: 600 },
+      moving: { hp: 2, color: '#660066', hitColor: '#dd00dd', points: 25, name: 'Moving' },
+      shielded: { hp: 2, color: '#003366', hitColor: '#0088ff', points: 30, name: 'Shielded', shielded: true },
+      locked: { hp: 1, color: '#443300', hitColor: '#ffcc00', points: 20, name: 'Locked', locked: true },
+      trigger: { hp: 1, color: '#002244', hitColor: '#00aaff', points: 25, name: 'Trigger' },
+      teleport: { hp: 1, color: '#330066', hitColor: '#aa44ff', points: 20, name: 'Teleport' },
+    };
+
+    // ============================================================
+    //  BALL CLASS
+    // ============================================================
+    class Ball {
+      constructor(x, y, vx, vy, env) {
+        this.x = x; this.y = y;
+        this.vx = vx; this.vy = vy;
+        this.r = CFG.BALL_R;
+        this.alive = true;
+        this.phase = false;
+        this.laser = false;
+        this.trailPoints = [];
+        this.env = env;
+        this.absorbedTimer = 0;
+        this.speedMult = 1.0;
+      }
+
+      getSpeed() { return Math.hypot(this.vx, this.vy); }
+
+      setSpeed(s) {
+        const cur = this.getSpeed();
+        if (cur === 0) return;
+        this.vx = (this.vx / cur) * s;
+        this.vy = (this.vy / cur) * s;
+      }
+
+      update(env) {
+        if (this.absorbedTimer > 0) { this.absorbedTimer--; return; }
+        const envDef = ENVIRONMENTS[env];
+        this.vx += envDef.gravity.x;
+        this.vy += envDef.gravity.y;
+        this.vx *= envDef.friction;
+        this.vy *= envDef.friction;
+
+        // Maintain speed
+        const targetSpeed = CFG.BALL_SPEED * envDef.ballSpeedMod * this.speedMult;
+        const curSpeed = this.getSpeed();
+        if (curSpeed > 0 && Math.abs(curSpeed - targetSpeed) > 0.5) {
+          this.setSpeed(lerp(curSpeed, targetSpeed, 0.05));
+        }
+
+        this.trailPoints.unshift({ x: this.x, y: this.y });
+        if (this.trailPoints.length > 18) this.trailPoints.pop();
+
+        this.x += this.vx;
+        this.y += this.vy;
+      }
+
+      draw(ctx, envColor) {
+        // Trail
+        for (let i = 0; i < this.trailPoints.length; i++) {
+          const t = 1 - i / this.trailPoints.length;
+          const tp = this.trailPoints[i];
+          ctx.save();
+          ctx.globalAlpha = t * 0.35;
+          ctx.shadowBlur = 6;
+          ctx.shadowColor = envColor;
+          ctx.fillStyle = envColor;
+          ctx.beginPath();
+          ctx.arc(tp.x, tp.y, this.r * t * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Ball
+        ctx.save();
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = envColor;
+        const grad = ctx.createRadialGradient(
+          this.x - this.r * 0.3, this.y - this.r * 0.3, 0,
+          this.x, this.y, this.r
+        );
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, envColor);
+        grad.addColorStop(1, rgbStr(envColor, 0.3));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (this.phase) {
+          ctx.save();
+          ctx.strokeStyle = '#aa44ff';
+          ctx.lineWidth = 2;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#aa44ff';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r + 4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // ============================================================
+    //  BRICK CLASS
+    // ============================================================
+    class Brick {
+      constructor(col, row, type, opts = {}) {
+        this.col = col; this.row = row;
+        this.type = type;
+        this.opts = opts;
+        const def = BRICK_TYPES[type];
+        this.hp = opts.hp !== undefined ? opts.hp : def.hp;
+        this.maxHp = this.hp;
+        this.alive = true;
+        this.shielded = def.shielded || false;
+        this.locked = def.locked || false;
+        this.regenTimer = 0;
+        this.flashTimer = 0;
+        this.pairId = opts.pairId || null;
+
+        // Moving brick
+        this.moveDir = opts.moveDir || (Math.random() < 0.5 ? 1 : -1);
+        this.moveSpeed = opts.moveSpeed || rand(0.3, 0.8);
+        this.moveAxis = opts.moveAxis || 'x';
+        this.moveRange = opts.moveRange || 60;
+        this.moveOriginX = this.getX();
+        this.moveOriginY = this.getY();
+        this.moveOffset = 0;
+      }
+
+      getX() { return CFG.BRICK_LEFT + this.col * (CFG.BRICK_W + CFG.BRICK_MARGIN); }
+      getY() { return CFG.BRICK_TOP + this.row * (CFG.BRICK_H + CFG.BRICK_MARGIN); }
+
+      get x() {
+        if (this.type === 'moving') {
+          if (this.moveAxis === 'x') return this.moveOriginX + this.moveOffset;
+          return this.moveOriginX;
+        }
+        return this.getX();
+      }
+
+      get y() {
+        if (this.type === 'moving') {
+          if (this.moveAxis === 'y') return this.moveOriginY + this.moveOffset;
+          return this.moveOriginY;
+        }
+        return this.getY();
+      }
+
+      update() {
+        if (!this.alive) {
+          if (this.type === 'regenerating' && this.regenTimer > 0) {
+            this.regenTimer--;
+            if (this.regenTimer === 0) {
+              this.alive = true;
+              this.hp = this.maxHp;
+            }
+          }
+          return;
+        }
+        if (this.flashTimer > 0) this.flashTimer--;
+        if (this.type === 'moving') {
+          this.moveOffset += this.moveSpeed * this.moveDir;
+          if (Math.abs(this.moveOffset) > this.moveRange) this.moveDir *= -1;
+        }
+      }
+
+      hit(damage = 1) {
+        if (!this.alive) return false;
+        if (this.type === 'indestructible') return false;
+        if (this.shielded || this.locked) return false;
+        this.hp -= damage;
+        this.flashTimer = 8;
+        if (this.hp <= 0) {
+          this.alive = false;
+          if (this.type === 'regenerating') {
+            this.regenTimer = BRICK_TYPES.regenerating.regenTime;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      draw(ctx, env) {
+        if (!this.alive && this.type !== 'regenerating') return;
+        if (!this.alive && this.regenTimer > 0) {
+          // Show ghost while regenerating
+          const progress = 1 - this.regenTimer / BRICK_TYPES.regenerating.regenTime;
+          ctx.save();
+          ctx.globalAlpha = progress * 0.4;
+          ctx.fillStyle = BRICK_TYPES[this.type].color;
+          ctx.fillRect(this.x, this.y, CFG.BRICK_W, CFG.BRICK_H);
+          ctx.restore();
+          return;
+        }
+
+        const def = BRICK_TYPES[this.type];
+        const flash = this.flashTimer > 0;
+        const color = flash ? def.hitColor : def.color;
+        const envDef = ENVIRONMENTS[env];
+
+        ctx.save();
+
+        // Shield glow
+        if (this.shielded) {
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#0088ff';
+        } else if (this.type === 'explosive') {
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = '#ff4400';
+        } else if (this.type === 'teleport') {
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = '#aa44ff';
+        }
+
+        // Fill
+        ctx.fillStyle = color;
+        ctx.fillRect(this.x, this.y, CFG.BRICK_W, CFG.BRICK_H);
+
+        // Damage cracks
+        if (this.hp < this.maxHp && this.maxHp > 1) {
+          ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < (this.maxHp - this.hp); i++) {
+            const cx = this.x + CFG.BRICK_W * (0.3 + i * 0.2);
+            const cy = this.y + CFG.BRICK_H * 0.3;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + 8, cy + CFG.BRICK_H * 0.5);
+            ctx.stroke();
+          }
+        }
+
+        // Highlight
+        const hlGrad = ctx.createLinearGradient(this.x, this.y, this.x, this.y + CFG.BRICK_H);
+        hlGrad.addColorStop(0, 'rgba(255,255,255,0.2)');
+        hlGrad.addColorStop(1, 'rgba(0,0,0,0.2)');
+        ctx.fillStyle = hlGrad;
+        ctx.fillRect(this.x, this.y, CFG.BRICK_W, CFG.BRICK_H);
+
+        // Border
+        ctx.strokeStyle = flash ? def.hitColor : rgbStr(def.color, 0.5);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(this.x + 0.5, this.y + 0.5, CFG.BRICK_W - 1, CFG.BRICK_H - 1);
+
+        // Type icons
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.font = '9px Share Tech Mono';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const icons = {
+          heavy: '▪▪▪', explosive: '✸', regenerating: '↺',
+          moving: '↔', shielded: '⬡', locked: '⬤',
+          trigger: '!', teleport: '⌘', indestructible: '◼',
+        };
+        if (icons[this.type]) {
+          ctx.fillText(icons[this.type], this.x + CFG.BRICK_W / 2, this.y + CFG.BRICK_H / 2);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  PADDLE CLASS
+    // ============================================================
+    class Paddle {
+      constructor() {
+        this.w = CFG.PADDLE_W;
+        this.h = CFG.PADDLE_H;
+        this.x = CFG.GAME_W / 2 - this.w / 2;
+        this.y = CFG.GAME_H - 36;
+        this.targetX = this.x;
+        this.laserActive = false;
+        this.laserTimer = 0;
+        this.expandTimer = 0;
+        this.shieldTimer = 0;
+        this.stickyBall = null;
+        this.slipVx = 0;
+      }
+
+      get cx() { return this.x + this.w / 2; }
+
+      update(env) {
+        const envDef = ENVIRONMENTS[env];
+        if (envDef.slipperyPaddle) {
+          this.slipVx += (this.targetX - this.x) * 0.04;
+          this.slipVx *= 0.88;
+          this.x += this.slipVx;
+        } else {
+          this.x = lerp(this.x, this.targetX, 0.25);
+        }
+        this.x = clamp(this.x, 0, CFG.GAME_W - this.w);
+
+        if (this.laserTimer > 0) this.laserTimer--;
+        else this.laserActive = this.laserTimer > 0;
+        if (this.expandTimer > 0) this.expandTimer--;
+        if (this.shieldTimer > 0) this.shieldTimer--;
+
+        const targetW = this.expandTimer > 0 ? CFG.PADDLE_W * 1.6 : CFG.PADDLE_W;
+        this.w = lerp(this.w, targetW, 0.1);
+      }
+
+      draw(ctx, env) {
+        const envDef = ENVIRONMENTS[env];
+        const envColor = envDef.color;
+
+        ctx.save();
+
+        // Shield glow
+        if (this.shieldTimer > 0) {
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = '#ffdd00';
+          ctx.strokeStyle = rgbStr('#ffdd00', 0.5);
+          ctx.lineWidth = 2;
+          ctx.strokeRect(this.x - 4, this.y - 4, this.w + 8, this.h + 8);
+        }
+
+        // Main body
+        const grad = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.h);
+        grad.addColorStop(0, rgbStr(envColor, 0.9));
+        grad.addColorStop(0.5, rgbStr(envColor, 0.5));
+        grad.addColorStop(1, rgbStr(envColor, 0.2));
+        ctx.fillStyle = grad;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = envColor;
+        ctx.beginPath();
+        ctx.roundRect(this.x, this.y, this.w, this.h, 4);
+        ctx.fill();
+
+        // Top edge glow
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.fillRect(this.x + 2, this.y, this.w - 4, 2);
+
+        // Laser ports
+        if (this.laserTimer > 0) {
+          ctx.fillStyle = '#ff0000';
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#ff0000';
+          ctx.fillRect(this.x, this.y, 4, this.h);
+          ctx.fillRect(this.x + this.w - 4, this.y, 4, this.h);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  POWERUP CLASS
+    // ============================================================
+    const POWERUP_DEFS = {
+      multiball: { icon: '⊕', color: '#00f5ff', duration: 0, label: 'MULTI-BALL' },
+      laser: { icon: '|', color: '#ff0000', duration: 600, label: 'LASER PADDLE' },
+      expand: { icon: '⟺', color: '#ffdd00', duration: 500, label: 'EXPAND' },
+      shrink: { icon: '⟵', color: '#ff6600', duration: 400, label: 'SHRINK' },
+      slowmo: { icon: '⏱', color: '#00ff88', duration: 400, label: 'SLOW-MO' },
+      speedboost: { icon: '▶', color: '#ff6600', duration: 300, label: 'SPEED BOOST' },
+      shield: { icon: '⬡', color: '#ffdd00', duration: 600, label: 'SHIELD' },
+      phase: { icon: '◎', color: '#aa44ff', duration: 350, label: 'PHASE BALL' },
+    };
+
+    class PowerUp {
+      constructor(x, y, type) {
+        this.x = x; this.y = y;
+        this.type = type;
+        this.vy = 1.5;
+        this.alive = true;
+        this.anim = 0;
+        const def = POWERUP_DEFS[type];
+        this.color = def.color;
+        this.icon = def.icon;
+        this.r = 14;
+      }
+
+      update() {
+        this.y += this.vy;
+        this.anim += 0.08;
+        if (this.y > CFG.GAME_H + 20) this.alive = false;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = this.color;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y + Math.sin(this.anim) * 3, this.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = rgbStr(this.color, 0.15);
+        ctx.fill();
+        ctx.fillStyle = this.color;
+        ctx.font = `${this.r}px Share Tech Mono`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.icon, this.x, this.y + Math.sin(this.anim) * 3);
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  PROJECTILE CLASS (Enemy / Laser)
+    // ============================================================
+    class Projectile {
+      constructor(x, y, vx, vy, color, fromEnemy) {
+        this.x = x; this.y = y;
+        this.vx = vx; this.vy = vy;
+        this.color = color;
+        this.fromEnemy = fromEnemy;
+        this.alive = true;
+        this.r = fromEnemy ? 4 : 3;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.y < -10 || this.y > CFG.GAME_H + 10 || this.x < -10 || this.x > CFG.GAME_W + 10) {
+          this.alive = false;
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = this.color;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  ENEMY CLASS
+    // ============================================================
+    class Enemy {
+      constructor(x, y, type) {
+        this.x = x; this.y = y;
+        this.type = type;
+        this.alive = true;
+        this.hp = type === 'turret' ? 3 : type === 'bomber' ? 4 : 2;
+        this.anim = rand(0, Math.PI * 2);
+        this.shootTimer = randInt(60, 180);
+        this.moveDir = Math.random() < 0.5 ? 1 : -1;
+        this.moveSpeed = rand(0.5, 1.2);
+        this.r = type === 'turret' ? 16 : type === 'bomber' ? 14 : 12;
+      }
+
+      update() {
+        this.anim += 0.04;
+        if (this.type === 'drone') {
+          this.x += Math.sin(this.anim * 0.7) * this.moveSpeed;
+          this.y += Math.cos(this.anim * 0.5) * this.moveSpeed * 0.5;
+          this.x = clamp(this.x, 40, CFG.GAME_W - 40);
+          this.y = clamp(this.y, 60, CFG.GAME_H * 0.55);
+        } else if (this.type === 'bomber') {
+          this.x += this.moveSpeed * this.moveDir;
+          if (this.x < 50 || this.x > CFG.GAME_W - 50) this.moveDir *= -1;
+        }
+        if (this.shootTimer > 0) this.shootTimer--;
+      }
+
+      canShoot() {
+        if (this.shootTimer <= 0) {
+          this.shootTimer = this.type === 'bomber' ? randInt(120, 240) : randInt(90, 200);
+          return true;
+        }
+        return false;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.shadowBlur = 12;
+
+        if (this.type === 'drone') {
+          ctx.shadowColor = '#ff007f';
+          ctx.strokeStyle = '#ff007f';
+          ctx.lineWidth = 1.5;
+          // Body
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + this.anim * 0.5;
+            const rx = this.x + Math.cos(a) * this.r;
+            const ry = this.y + Math.sin(a) * this.r;
+            i === 0 ? ctx.moveTo(rx, ry) : ctx.lineTo(rx, ry);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,0,127,0.1)';
+          ctx.fill();
+          // Core
+          ctx.fillStyle = '#ff007f';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (this.type === 'turret') {
+          ctx.shadowColor = '#ff4400';
+          ctx.strokeStyle = '#ff4400';
+          ctx.lineWidth = 2;
+          ctx.fillStyle = 'rgba(255,68,0,0.15)';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          // Cannon
+          ctx.fillStyle = '#ff4400';
+          ctx.fillRect(this.x - 3, this.y + this.r - 4, 6, 10);
+          ctx.fillRect(this.x - 3, this.y - this.r - 6, 6, 10);
+          ctx.fillStyle = '#ffaa00';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (this.type === 'bomber') {
+          ctx.shadowColor = '#ffff00';
+          ctx.strokeStyle = '#ffff00';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(this.x - this.r, this.y - this.r / 2);
+          ctx.lineTo(this.x + this.r, this.y - this.r / 2);
+          ctx.lineTo(this.x, this.y + this.r);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,0,0.15)';
+          ctx.fill();
+          ctx.fillStyle = '#ffff00';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  BOSS CLASS
+    // ============================================================
+    class Boss {
+      constructor() {
+        this.x = CFG.GAME_W / 2;
+        this.y = 80;
+        this.w = 180;
+        this.h = 70;
+        this.maxHp = 60;
+        this.hp = this.maxHp;
+        this.phase = 1;
+        this.alive = true;
+        this.anim = 0;
+        this.shootTimer = 0;
+        this.moveDir = 1;
+        this.moveSpeed = 1.0;
+        this.weakPoints = [
+          { ox: -60, oy: 0, r: 12, hp: 3, hit: false },
+          { ox: 0, oy: 0, r: 15, hp: 5, hit: false },
+          { ox: 60, oy: 0, r: 12, hp: 3, hit: false },
+        ];
+        this.name = 'NEXUS OVERLORD';
+      }
+
+      get left() { return this.x - this.w / 2; }
+      get right() { return this.x + this.w / 2; }
+      get top() { return this.y - this.h / 2; }
+      get bottom() { return this.y + this.h / 2; }
+
+      update(balls, projectiles, particles, paddle) {
+        this.anim += 0.03;
+        this.x += this.moveSpeed * this.moveDir;
+        if (this.x < 100 || this.x > CFG.GAME_W - 100) this.moveDir *= -1;
+
+        // Phase transitions
+        const hpPct = this.hp / this.maxHp;
+        if (hpPct < 0.33 && this.phase < 3) { this.phase = 3; this.moveSpeed = 2.5; }
+        else if (hpPct < 0.66 && this.phase < 2) { this.phase = 2; this.moveSpeed = 1.7; }
+
+        // Shooting
+        const shootInterval = this.phase === 1 ? 90 : this.phase === 2 ? 60 : 40;
+        if (this.shootTimer <= 0) {
+          this.shootTimer = shootInterval;
+          const count = this.phase;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.PI / 2 + (i - (count - 1) / 2) * 0.4;
+            projectiles.push(new Projectile(
+              this.x, this.bottom + 5,
+              Math.cos(angle) * 3, Math.sin(angle) * 3,
+              '#ff007f', true
+            ));
+          }
+          particles.emit(this.x, this.bottom, { count: 5, color: '#ff007f', maxSpeed: 2 });
+        }
+        this.shootTimer--;
+
+        // Ball bounce off boss
+        for (const ball of balls) {
+          if (!ball.alive) continue;
+          if (ball.x > this.left && ball.x < this.right &&
+            ball.y > this.top && ball.y < this.bottom) {
+            // Deflect
+            const midX = this.left + this.w / 2;
+            const midY = this.top + this.h / 2;
+            if (Math.abs(ball.x - midX) / (this.w / 2) > Math.abs(ball.y - midY) / (this.h / 2)) {
+              ball.vx *= -1;
+              ball.x = ball.vx > 0 ? this.right + ball.r : this.left - ball.r;
+            } else {
+              ball.vy *= -1;
+              ball.y = ball.vy > 0 ? this.bottom + ball.r : this.top - ball.r;
+            }
+            // Check weak points
+            for (const wp of this.weakPoints) {
+              if (wp.hit) continue;
+              const wpx = this.x + wp.ox;
+              const wpy = this.y + wp.oy;
+              if (dist(ball.x, ball.y, wpx, wpy) < wp.r + ball.r) {
+                wp.hp--;
+                if (wp.hp <= 0) {
+                  wp.hit = true;
+                  this.hp -= 10;
+                  particles.emitExplosion(wpx, wpy, '#ff4400', 25);
+                } else {
+                  particles.emit(wpx, wpy, { count: 6, color: '#ff4400' });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+        const phase = this.phase;
+        const colors = ['#ff007f', '#ff4400', '#ffdd00'];
+        const col = colors[phase - 1];
+
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = col;
+
+        // Body
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.fillStyle = rgbStr(col, 0.08);
+        ctx.beginPath();
+        ctx.roundRect(this.left, this.top, this.w, this.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Animated inner details
+        for (let i = 0; i < 3; i++) {
+          const ox = (i - 1) * 55;
+          const px = this.x + ox + Math.sin(this.anim + i) * 3;
+          const py = this.y + Math.cos(this.anim * 0.7 + i) * 5;
+          const wp = this.weakPoints[i];
+          if (wp.hit) {
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.beginPath();
+            ctx.arc(px, py, wp.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.shadowColor = '#ff4400';
+            ctx.fillStyle = `rgba(255,${68 + i * 40},0,0.5)`;
+            ctx.beginPath();
+            ctx.arc(px, py, wp.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ff4400';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            // HP pips
+            for (let j = 0; j < wp.hp; j++) {
+              const a = (j / 3) * Math.PI * 2 - Math.PI / 2;
+              ctx.fillStyle = '#ff4400';
+              ctx.beginPath();
+              ctx.arc(px + Math.cos(a) * (wp.r + 4), py + Math.sin(a) * (wp.r + 4), 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Phase indicator
+        ctx.fillStyle = col;
+        ctx.font = 'bold 9px Share Tech Mono';
+        ctx.textAlign = 'center';
+        ctx.letterSpacing = '2px';
+        ctx.fillText(`◼◼◼`.slice(0, phase * 2) + '◻◻◻◻◻◻'.slice(phase * 2), this.x, this.top - 8);
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  PORTAL CLASS
+    // ============================================================
+    class Portal {
+      constructor(x, y, pairId, color) {
+        this.x = x; this.y = y;
+        this.pairId = pairId;
+        this.color = color;
+        this.r = 18;
+        this.anim = rand(0, Math.PI * 2);
+        this.cooldown = 0;
+      }
+
+      update() {
+        this.anim += 0.05;
+        if (this.cooldown > 0) this.cooldown--;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color;
+
+        for (let i = 3; i >= 0; i--) {
+          ctx.globalAlpha = 0.3 - i * 0.05;
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(this.x, this.y, this.r - i * 2, (this.r - i * 2) * 0.4,
+            this.anim, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y, this.r, this.r * 0.4, this.anim, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  GRAVITY ZONE
+    // ============================================================
+    class GravityZone {
+      constructor(x, y, w, h, force, type) {
+        this.x = x; this.y = y;
+        this.w = w; this.h = h;
+        this.force = force;
+        this.type = type; // 'attract' or 'repel' or 'directional'
+        this.anim = 0;
+      }
+
+      contains(bx, by) {
+        return bx > this.x && bx < this.x + this.w && by > this.y && by < this.y + this.h;
+      }
+
+      apply(ball) {
+        if (!this.contains(ball.x, ball.y)) return;
+        if (this.type === 'attract') {
+          const cx = this.x + this.w / 2;
+          const cy = this.y + this.h / 2;
+          const d = dist(ball.x, ball.y, cx, cy);
+          if (d > 1) {
+            ball.vx += (cx - ball.x) / d * this.force;
+            ball.vy += (cy - ball.y) / d * this.force;
+          }
+        } else if (this.type === 'repel') {
+          const cx = this.x + this.w / 2;
+          const cy = this.y + this.h / 2;
+          const d = dist(ball.x, ball.y, cx, cy);
+          if (d > 1) {
+            ball.vx -= (cx - ball.x) / d * this.force;
+            ball.vy -= (cy - ball.y) / d * this.force;
+          }
+        } else if (this.type === 'down') {
+          ball.vy += this.force;
+        } else if (this.type === 'up') {
+          ball.vy -= this.force;
+        }
+      }
+
+      update() { this.anim += 0.03; }
+
+      draw(ctx) {
+        ctx.save();
+        const colors = { attract: '#aa44ff', repel: '#ff4400', down: '#0088ff', up: '#00ff88' };
+        const col = colors[this.type] || '#ffffff';
+        ctx.strokeStyle = rgbStr(col, 0.3);
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 8]);
+        ctx.strokeRect(this.x, this.y, this.w, this.h);
+        ctx.setLineDash([]);
+
+        // Arrows
+        ctx.fillStyle = rgbStr(col, 0.2);
+        ctx.fillRect(this.x, this.y, this.w, this.h);
+
+        ctx.fillStyle = rgbStr(col, 0.4);
+        ctx.font = '16px Share Tech Mono';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const icons = { attract: '⊙', repel: '⊗', down: '↓', up: '↑' };
+        ctx.fillText(icons[this.type] || '?', this.x + this.w / 2, this.y + this.h / 2);
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  ROTATING OBSTACLE
+    // ============================================================
+    class RotatingObstacle {
+      constructor(x, y, len, speed, color) {
+        this.x = x; this.y = y;
+        this.angle = rand(0, Math.PI * 2);
+        this.len = len;
+        this.speed = speed;
+        this.color = color;
+        this.w = 8;
+      }
+
+      update() { this.angle += this.speed; }
+
+      getSegment() {
+        const cos = Math.cos(this.angle), sin = Math.sin(this.angle);
+        return {
+          x1: this.x - cos * this.len, y1: this.y - sin * this.len,
+          x2: this.x + cos * this.len, y2: this.y + sin * this.len,
+        };
+      }
+
+      // Simplified: treat as bounding circle for now
+      checkBall(ball) {
+        const seg = this.getSegment();
+        // Point-to-segment distance
+        const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+        const lenSq = dx * dx + dy * dy;
+        let t = ((ball.x - seg.x1) * dx + (ball.y - seg.y1) * dy) / lenSq;
+        t = clamp(t, 0, 1);
+        const nx = seg.x1 + t * dx, ny = seg.y1 + t * dy;
+        const d = dist(ball.x, ball.y, nx, ny);
+        if (d < ball.r + this.w / 2) {
+          // Reflect
+          const normX = (ball.x - nx) / d, normY = (ball.y - ny) / d;
+          const dot = ball.vx * normX + ball.vy * normY;
+          ball.vx -= 2 * dot * normX;
+          ball.vy -= 2 * dot * normY;
+          ball.x = nx + normX * (ball.r + this.w / 2 + 1);
+          ball.y = ny + normY * (ball.r + this.w / 2 + 1);
+          return true;
+        }
+        return false;
+      }
+
+      draw(ctx) {
+        const seg = this.getSegment();
+        ctx.save();
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = this.w;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  BUMPER CLASS
+    // ============================================================
+    class Bumper {
+      constructor(x, y, r, color) {
+        this.x = x; this.y = y; this.r = r; this.color = color;
+        this.anim = 0;
+        this.hitTimer = 0;
+      }
+
+      update() {
+        this.anim += 0.05;
+        if (this.hitTimer > 0) this.hitTimer--;
+      }
+
+      checkBall(ball) {
+        const d = dist(ball.x, ball.y, this.x, this.y);
+        if (d < ball.r + this.r) {
+          if (d === 0) return false;
+          const nx = (ball.x - this.x) / d;
+          const ny = (ball.y - this.y) / d;
+          const speed = Math.max(ball.getSpeed(), CFG.BALL_SPEED * 1.2);
+          ball.vx = nx * speed;
+          ball.vy = ny * speed;
+          ball.x = this.x + nx * (ball.r + this.r + 2);
+          ball.y = this.y + ny * (ball.r + this.r + 2);
+          this.hitTimer = 10;
+          return true;
+        }
+        return false;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.shadowBlur = this.hitTimer > 0 ? 20 : 10;
+        ctx.shadowColor = this.color;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r + Math.sin(this.anim) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = this.hitTimer > 0 ? this.color : rgbStr(this.color, 0.2);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Share Tech Mono';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('B', this.x, this.y + 1);
+        ctx.restore();
+      }
+    }
+
+    // ============================================================
+    //  LEVEL DEFINITIONS
+    // ============================================================
+    const LEVELS = [
+      {
+        id: '1-1', name: 'INIT', env: 'quantum',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-2', name: 'BREACH', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 548, y: 163, type: 'turret' },
+          { x: 487, y: 234, type: 'bomber' },
+          { x: 180, y: 192, type: 'bomber' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-3', name: 'OVERRIDE', env: 'quantum',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 619, y: 151, type: 'drone' }
+        ],
+        obstacles: [
+          { x: 463, y: 268, len: 64, speed: 0.017, color: '#00ff88' }
+        ],
+        bumpers: [
+          { x: 369, y: 300, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-4', name: 'SYS_FAULT', env: 'quantum',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 527, y: 133, type: 'bomber' },
+          { x: 445, y: 131, type: 'bomber' }
+        ],
+        obstacles: [
+          { x: 349, y: 207, len: 71, speed: 0.022, color: '#00ff88' }
+        ],
+        bumpers: [
+          { x: 521, y: 266, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-5', name: 'FRAGMENT', env: 'quantum',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 166, y: 147, type: 'turret' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 524, y: 327, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-6', name: 'ECHO', env: 'cryo',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 617, y: 149, type: 'drone' },
+          { x: 306, y: 202, type: 'drone' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-7', name: 'DEBRIS', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          { x: 100, y: 328, pairId: 92, color: '#aa44ff' },
+          { x: 700, y: 328, pairId: 92, color: '#aa44ff' }
+        ],
+        enemies: [
+          { x: 177, y: 230, type: 'turret' },
+          { x: 432, y: 176, type: 'turret' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 417, y: 301, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-8', name: 'STORM', env: 'quantum',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 507, y: 215, w: 120, h: 100, force: 0.08, type: 'repel' }
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 129, y: 141, type: 'drone' },
+          { x: 471, y: 199, type: 'bomber' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 321, y: 341, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-9', name: 'ANOMALY', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 275, y: 182, w: 120, h: 100, force: 0.08, type: 'repel' }
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 272, y: 115, type: 'drone' },
+          { x: 231, y: 185, type: 'drone' },
+          { x: 416, y: 215, type: 'bomber' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 203, y: 320, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '1-10', name: 'CORE DEFENDER', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.3) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 4, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 547, y: 178, w: 120, h: 100, force: 0.08, type: 'attract' }
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: true
+      },
+      {
+        id: '2-1', name: 'DEEP DIVE', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 332, y: 171, w: 120, h: 100, force: 0.08, type: 'attract' }
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 658, y: 143, type: 'bomber' },
+          { x: 611, y: 156, type: 'drone' },
+          { x: 654, y: 217, type: 'turret' },
+          { x: 485, y: 203, type: 'turret' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-2', name: 'ABYSS', env: 'space',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 584, y: 228, w: 120, h: 100, force: 0.08, type: 'attract' }
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 498, y: 133, type: 'bomber' },
+          { x: 551, y: 145, type: 'turret' },
+          { x: 312, y: 110, type: 'drone' }
+        ],
+        obstacles: [
+          { x: 408, y: 282, len: 76, speed: 0.033, color: '#00ff88' }
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-3', name: 'VOID', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 356, y: 147, type: 'drone' },
+          { x: 243, y: 156, type: 'turret' },
+          { x: 142, y: 159, type: 'drone' },
+          { x: 222, y: 194, type: 'turret' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-4', name: 'TERMINATE', env: 'space',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 160, y: 229, type: 'turret' },
+          { x: 275, y: 127, type: 'turret' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 376, y: 319, r: 18, color: '#ff00ff' },
+          { x: 465, y: 251, r: 18, color: '#00ffff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-5', name: 'SINGULARITY', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 335, y: 103, type: 'turret' },
+          { x: 363, y: 178, type: 'turret' },
+          { x: 616, y: 240, type: 'drone' }
+        ],
+        obstacles: [
+          { x: 491, y: 252, len: 58, speed: 0.038, color: '#00ff88' }
+        ],
+        bumpers: [
+          { x: 209, y: 299, r: 18, color: '#ff00ff' },
+          { x: 229, y: 262, r: 18, color: '#00ffff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-6', name: 'SHADOW', env: 'jungle',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 402, y: 233, w: 120, h: 100, force: 0.08, type: 'attract' }
+        ],
+        portals: [
+          { x: 100, y: 322, pairId: 78, color: '#aa44ff' },
+          { x: 700, y: 322, pairId: 78, color: '#aa44ff' }
+        ],
+        enemies: [
+          { x: 159, y: 124, type: 'bomber' },
+          { x: 628, y: 194, type: 'bomber' },
+          { x: 485, y: 144, type: 'bomber' }
+        ],
+        obstacles: [
+          { x: 486, y: 220, len: 62, speed: 0.031, color: '#00ff88' }
+        ],
+        bumpers: [
+          { x: 513, y: 296, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-7', name: 'WAVEFORM', env: 'reactor',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          { x: 502, y: 175, w: 120, h: 100, force: 0.08, type: 'attract' }
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 656, y: 100, type: 'turret' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 239, y: 302, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-8', name: 'NOESIS', env: 'space',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          { x: 624, y: 184, type: 'drone' },
+          { x: 314, y: 244, type: 'bomber' },
+          { x: 325, y: 247, type: 'bomber' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 545, y: 285, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-9', name: 'APEX', env: 'space',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.15) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 1, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          { x: 100, y: 323, pairId: 79, color: '#aa44ff' },
+          { x: 700, y: 323, pairId: 79, color: '#aa44ff' }
+        ],
+        enemies: [
+          { x: 599, y: 188, type: 'bomber' }
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          { x: 333, y: 333, r: 18, color: '#ff00ff' }
+        ],
+        hasBoss: false
+      },
+      {
+        id: '2-10', name: 'FINAL SYNTHESIS', env: 'space',
+        bricks: (function() {
+          const b = [];
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 12; c++) {
+              if (Math.random() < 0.3) continue;
+              const types = ['normal','normal','heavy','explosive','regenerating','moving','shielded','teleport'];
+              const t = types[Math.floor(Math.random() * types.length)];
+              b.push({ col: c, row: r + 4, type: t, moveAxis: Math.random() < 0.5 ? 'x' : 'y' });
+            }
+          }
+          return b;
+        })(),
+        gravityZones: [
+          
+        ],
+        portals: [
+          
+        ],
+        enemies: [
+          
+        ],
+        obstacles: [
+          
+        ],
+        bumpers: [
+          
+        ],
+        hasBoss: true
+      }
+    ];
+
+    // ============================================================
+    //  MAIN GAME ENGINE
+    // ============================================================
+    class Game {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.resize();
+
+        this.state = 'menu'; // menu, playing, paused, gameover, win, levelcomplete
+        this.score = 0;
+        this.lives = CFG.MAX_LIVES;
+        this.combo = 1;
+        this.comboTimer = 0;
+        this.currentLevel = 0;
+        this.frameCount = 0;
+        this.animId = null;
+        this.slowMoTimer = 0;
+
+        this.particles = new ParticleSystem();
+        this.shake = new ScreenShake();
+
+        this.balls = [];
+        this.bricks = [];
+        this.powerups = [];
+        this.projectiles = [];
+        this.enemies = [];
+        this.portals = [];
+        this.gravityZones = [];
+        this.obstacles = [];
+        this.bumpers = [];
+        this.boss = null;
+
+        this.paddle = new Paddle();
+        this.activePowerups = {};
+        this.mouseX = CFG.GAME_W / 2;
+        this.launched = false;
+
+        this.env = 'quantum';
+        this.bgStars = this.generateStars();
+        this.bgNebula = [];
+
+        this.setupInput();
+      }
+
+      resize() {
+        const maxW = window.innerWidth;
+        const maxH = window.innerHeight - 48;
+        const scale = Math.min(maxW / CFG.GAME_W, maxH / CFG.GAME_H);
+        this.canvas.width = CFG.GAME_W;
+        this.canvas.height = CFG.GAME_H;
+        this.canvas.style.width = `${CFG.GAME_W * scale}px`;
+        this.canvas.style.height = `${CFG.GAME_H * scale}px`;
+        this.scale = scale;
+      }
+
+      generateStars() {
+        return Array.from({ length: 120 }, () => ({
+          x: rand(0, CFG.GAME_W), y: rand(0, CFG.GAME_H),
+          size: rand(0.5, 2), brightness: rand(0.2, 0.8),
+          twinkle: rand(0, Math.PI * 2),
+        }));
+      }
+
+      setupInput() {
+        this.canvas.addEventListener('mousemove', e => {
+          const rect = this.canvas.getBoundingClientRect();
+          this.mouseX = (e.clientX - rect.left) / this.scale;
+        });
+
+        document.addEventListener('keydown', e => {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (this.state === 'playing' && !this.launched) this.launch();
+            else if (this.state === 'playing') this.fireLaser();
+          }
+          if (e.code === 'KeyP' || e.code === 'Escape') this.togglePause();
+          if (e.code === 'ArrowLeft') this.keyLeft = true;
+          if (e.code === 'ArrowRight') this.keyRight = true;
+        });
+
+        document.addEventListener('keyup', e => {
+          if (e.code === 'ArrowLeft') this.keyLeft = false;
+          if (e.code === 'ArrowRight') this.keyRight = false;
+        });
+      }
+
+      start(levelIdx = 0) {
+        this.currentLevel = levelIdx;
+        this.score = 0;
+        this.lives = CFG.MAX_LIVES;
+        this.combo = 1;
+        this.loadLevel(levelIdx);
+        this.state = 'playing';
+        this.hideOverlay();
+        this.updateHUD();
+        this.announceLevel();
+        if (this.animId) cancelAnimationFrame(this.animId);
+        this.loop();
+      }
+
+      loadLevel(idx) {
+        const lvl = LEVELS[idx];
+        this.env = lvl.env;
+        this.launched = false;
+        this.activePowerups = {};
+        this.particles = new ParticleSystem();
+        this.balls = [];
+        this.bricks = [];
+        this.powerups = [];
+        this.projectiles = [];
+        this.enemies = [];
+        this.portals = [];
+        this.gravityZones = [];
+        this.obstacles = [];
+        this.bumpers = [];
+        this.boss = null;
+
+        // Reset paddle
+        this.paddle = new Paddle();
+
+        // Spawn ball on paddle
+        const b = new Ball(this.paddle.cx, this.paddle.y - CFG.BALL_R - 2, 0, 0, this.env);
+        this.balls.push(b);
+
+        // Load bricks
+        for (const bd of lvl.bricks) {
+          this.bricks.push(new Brick(bd.col, bd.row, bd.type, bd));
+        }
+
+        // Load gravity zones
+        for (const gz of (lvl.gravityZones || [])) {
+          this.gravityZones.push(new GravityZone(gz.x, gz.y, gz.w, gz.h, gz.force, gz.type));
+        }
+
+        // Load portals
+        this.portals = [];
+        for (const pd of (lvl.portals || [])) {
+          this.portals.push(new Portal(pd.x, pd.y, pd.pairId, pd.color));
+        }
+
+        // Load enemies
+        for (const ed of (lvl.enemies || [])) {
+          this.enemies.push(new Enemy(ed.x, ed.y, ed.type));
+        }
+
+        // Load obstacles
+        for (const od of (lvl.obstacles || [])) {
+          this.obstacles.push(new RotatingObstacle(od.x, od.y, od.len, od.speed, od.color));
+        }
+
+        // Load bumpers
+        for (const bd of (lvl.bumpers || [])) {
+          this.bumpers.push(new Bumper(bd.x, bd.y, bd.r, bd.color));
+        }
+
+        // Boss
+        if (lvl.hasBoss) {
+          this.boss = new Boss();
+          this.showBossBar();
+        } else {
+          this.hideBossBar();
+        }
+
+        this.updateEnvUI();
+        $('hud-level').textContent = idx + 1;
+      }
+
+      announceLevel() {
+        const el = $('level-announce');
+        const lvl = LEVELS[this.currentLevel];
+        el.textContent = `LEVEL ${lvl.id}: ${lvl.name}`;
+        el.style.opacity = '1';
+        el.style.color = ENVIRONMENTS[this.env].color;
+        setTimeout(() => { el.style.opacity = '0'; }, 2500);
+      }
+
+      updateEnvUI() {
+        const envDef = ENVIRONMENTS[this.env];
+        const ind = $('env-indicator');
+        ind.textContent = envDef.name;
+        ind.style.color = envDef.color;
+        ind.style.borderColor = envDef.color;
+      }
+
+      launch() {
+        this.launched = true;
+        const angle = -Math.PI / 2 + rand(-0.4, 0.4);
+        const speed = CFG.BALL_SPEED * ENVIRONMENTS[this.env].ballSpeedMod;
+        const b = this.balls[0];
+        b.vx = Math.cos(angle) * speed;
+        b.vy = Math.sin(angle) * speed;
+        b.setSpeed(speed);
+      }
+
+      fireLaser() {
+        if (!this.activePowerups.laser || this.activePowerups.laser <= 0) return;
+        this.projectiles.push(new Projectile(
+          this.paddle.x + 2, this.paddle.y, 0, -10, '#ff0000', false
+        ));
+        this.projectiles.push(new Projectile(
+          this.paddle.x + this.paddle.w - 2, this.paddle.y, 0, -10, '#ff0000', false
+        ));
+      }
+
+      togglePause() {
+        if (this.state === 'playing') {
+          this.state = 'paused';
+          this.showOverlay('PAUSED', '', [
+            { id: 'btn-resume', label: 'RESUME', cls: 'primary' },
+            { id: 'btn-restart', label: 'RESTART LEVEL', cls: '' },
+            { id: 'btn-quit', label: 'QUIT TO MENU', cls: 'danger' },
+          ]);
+          $('btn-resume').onclick = () => { this.state = 'playing'; this.hideOverlay(); };
+          $('btn-restart').onclick = () => { this.hideOverlay(); this.loadLevel(this.currentLevel); this.state = 'playing'; this.announceLevel(); };
+          $('btn-quit').onclick = () => { this.state = 'menu'; this.showMainMenu(); };
+        } else if (this.state === 'paused') {
+          this.state = 'playing';
+          this.hideOverlay();
+        }
+      }
+
+      update() {
+        if (this.state !== 'playing') return;
+        this.frameCount++;
+
+        const slowFactor = this.activePowerups.slowmo > 0 ? 0.4 : 1.0;
+
+        // Paddle movement
+        if (this.keyLeft) this.paddle.targetX -= 7;
+        if (this.keyRight) this.paddle.targetX += 7;
+        else if (!this.keyLeft) this.paddle.targetX = this.mouseX - this.paddle.w / 2;
+        this.paddle.update(this.env);
+
+        // Combo decay
+        if (this.comboTimer > 0) {
+          this.comboTimer -= slowFactor;
+          if (this.comboTimer <= 0) {
+            this.combo = 1;
+            this.updateHUD();
+          }
+        }
+
+        // Slow mo timer
+        if (this.activePowerups.slowmo > 0) this.activePowerups.slowmo -= 1;
+        if (this.activePowerups.laser > 0) this.activePowerups.laser -= 1;
+        if (this.activePowerups.expand > 0) this.activePowerups.expand -= 1;
+        if (this.activePowerups.shrink > 0) this.activePowerups.shrink -= 1;
+        if (this.activePowerups.shield > 0) this.activePowerups.shield -= 1;
+        if (this.activePowerups.phase > 0) this.activePowerups.phase -= 1;
+        if (this.activePowerups.speedboost > 0) this.activePowerups.speedboost -= 1;
+
+        this.paddle.laserTimer = this.activePowerups.laser || 0;
+        this.paddle.expandTimer = (this.activePowerups.expand || 0) + (this.activePowerups.shrink ? -1 : 0);
+        this.paddle.shieldTimer = this.activePowerups.shield || 0;
+
+        // Ball stuck to paddle pre-launch
+        if (!this.launched && this.balls[0]) {
+          this.balls[0].x = this.paddle.cx;
+          this.balls[0].y = this.paddle.y - CFG.BALL_R - 2;
+        }
+
+        // Update balls
+        for (const ball of this.balls) {
+          if (!ball.alive || !this.launched) continue;
+
+          // Apply slow factor
+          for (let step = 0; step < (slowFactor < 1 ? 1 : 1); step++) {
+            ball.speedMult = this.activePowerups.speedboost > 0 ? 1.4 : 1.0;
+            ball.phase = this.activePowerups.phase > 0;
+            ball.update(this.env);
+          }
+
+          // Wall collisions
+          if (ball.x - ball.r < 0) { ball.vx = Math.abs(ball.vx); ball.x = ball.r + 1; this.onWallHit(ball); }
+          if (ball.x + ball.r > CFG.GAME_W) { ball.vx = -Math.abs(ball.vx); ball.x = CFG.GAME_W - ball.r - 1; this.onWallHit(ball); }
+          if (ball.y - ball.r < 0) { ball.vy = Math.abs(ball.vy); ball.y = ball.r + 1; this.onWallHit(ball); }
+
+          // Bottom - lose ball
+          if (ball.y - ball.r > CFG.GAME_H) {
+            if (this.activePowerups.shield > 0) {
+              ball.vy = -Math.abs(ball.vy);
+              ball.y = CFG.GAME_H - ball.r - 1;
+              this.activePowerups.shield = 0;
+            } else {
+              ball.alive = false;
+            }
+          }
+
+          // Paddle collision
+          this.checkPaddleCollision(ball);
+
+          // Brick collisions
+          if (!ball.phase) this.checkBrickCollisions(ball);
+
+          // Gravity zones
+          for (const gz of this.gravityZones) gz.apply(ball);
+
+          // Portals
+          this.checkPortals(ball);
+
+          // Obstacles
+          for (const obs of this.obstacles) {
+            if (obs.checkBall(ball)) {
+              this.shake.shake(4);
+              this.particles.emit(ball.x, ball.y, { count: 5, color: obs.color });
+            }
+          }
+
+          // Bumpers
+          for (const bmp of this.bumpers) {
+            if (bmp.checkBall(ball)) {
+              this.shake.shake(6);
+              this.particles.emit(ball.x, ball.y, { count: 8, color: bmp.color });
+              this.addScore(15, bmp.x, bmp.y);
+            }
+          }
+
+          // Boss collision
+          if (this.boss && this.boss.alive) {
+            this.boss.update(this.balls, this.projectiles, this.particles, this.paddle);
+          }
+        }
+
+        // Remove dead balls
+        this.balls = this.balls.filter(b => b.alive);
+
+        // Check if all balls lost
+        if (this.launched && this.balls.length === 0) {
+          this.loseLife();
+        }
+
+        // Update bricks
+        for (const brick of this.bricks) brick.update();
+
+        // Update powerups
+        for (const pu of this.powerups) {
+          pu.update();
+          if (this.checkCircleRect(pu.x, pu.y, pu.r, this.paddle.x, this.paddle.y, this.paddle.w, this.paddle.h)) {
+            this.applyPowerup(pu.type);
+            pu.alive = false;
+          }
+        }
+        this.powerups = this.powerups.filter(p => p.alive);
+
+        // Update projectiles
+        for (const proj of this.projectiles) {
+          proj.update();
+          if (!proj.fromEnemy) {
+            // Player laser hits bricks
+            for (const brick of this.bricks) {
+              if (!brick.alive) continue;
+              if (proj.x > brick.x && proj.x < brick.x + CFG.BRICK_W &&
+                proj.y > brick.y && proj.y < brick.y + CFG.BRICK_H) {
+                const destroyed = brick.hit(1);
+                proj.alive = false;
+                if (destroyed) this.onBrickDestroyed(brick, proj.x, proj.y);
+                break;
+              }
+            }
+            // Laser hits boss weak points
+            if (this.boss && this.boss.alive) {
+              for (const wp of this.boss.weakPoints) {
+                if (!wp.hit) {
+                  const wpx = this.boss.x + wp.ox, wpy = this.boss.y + wp.oy;
+                  if (dist(proj.x, proj.y, wpx, wpy) < wp.r) {
+                    wp.hp--;
+                    proj.alive = false;
+                    if (wp.hp <= 0) {
+                      wp.hit = true; this.boss.hp -= 10;
+                      this.particles.emitExplosion(wpx, wpy, '#ff4400', 20);
+                    }
+                  }
+                }
+              }
+            }
+          } else {
+            // Enemy projectile hits paddle
+            if (this.checkCircleRect(proj.x, proj.y, proj.r, this.paddle.x, this.paddle.y, this.paddle.w, this.paddle.h)) {
+              if (this.activePowerups.shield > 0) {
+                this.activePowerups.shield = 0;
+              } else {
+                this.loseLife();
+              }
+              proj.alive = false;
+            }
+          }
+        }
+        this.projectiles = this.projectiles.filter(p => p.alive);
+
+        // Update enemies
+        for (const enemy of this.enemies) {
+          enemy.update();
+          if (enemy.canShoot()) {
+            const dx = this.paddle.cx - enemy.x;
+            const dy = this.paddle.y - enemy.y;
+            const d = Math.hypot(dx, dy);
+            this.projectiles.push(new Projectile(
+              enemy.x, enemy.y,
+              (dx / d) * 2.5, (dy / d) * 2.5,
+              '#ff007f', true
+            ));
+          }
+          // Ball-enemy collision
+          for (const ball of this.balls) {
+            if (!ball.alive) continue;
+            if (dist(ball.x, ball.y, enemy.x, enemy.y) < ball.r + enemy.r) {
+              enemy.hp--;
+              ball.vy *= -1;
+              this.particles.emit(enemy.x, enemy.y, { count: 8, color: '#ff007f' });
+              this.shake.shake(4);
+              if (enemy.hp <= 0) {
+                enemy.alive = false;
+                this.particles.emitExplosion(enemy.x, enemy.y, '#ff007f', 20);
+                this.addScore(50, enemy.x, enemy.y);
+              }
+            }
+          }
+        }
+        this.enemies = this.enemies.filter(e => e.alive);
+
+        // Update portals
+        for (const portal of this.portals) portal.update();
+
+        // Update gravity zones
+        for (const gz of this.gravityZones) gz.update();
+
+        // Update obstacles
+        for (const obs of this.obstacles) obs.update();
+
+        // Update bumpers
+        for (const bmp of this.bumpers) bmp.update();
+
+        // Boss death
+        if (this.boss && this.boss.hp <= 0) {
+          this.boss.alive = false;
+          this.particles.emitExplosion(this.boss.x, this.boss.y, '#ff007f', 60);
+          this.shake.shake(15);
+          this.addScore(500, this.boss.x, this.boss.y);
+          setTimeout(() => this.levelComplete(), 1500);
+        }
+
+        // Update particles & shake
+        this.particles.update();
+        this.shake.update();
+
+        // Check win condition
+        const aliveBricks = this.bricks.filter(b => b.alive && b.type !== 'indestructible');
+        if (aliveBricks.length === 0 && !this.boss) {
+          this.levelComplete();
+        }
+
+        // Check level triggers
+        if (aliveBricks.length < 5 && aliveBricks.length > 0) {
+          // Unlock shielded bricks
+          for (const brick of this.bricks) {
+            if (brick.type === 'shielded') brick.shielded = false;
+            if (brick.type === 'locked') brick.locked = false;
+          }
+        }
+
+        // Random anomaly event
+        if (this.frameCount % 600 === 0 && Math.random() < 0.4) {
+          this.triggerAnomaly();
+        }
+
+        this.updateHUD();
+        this.updatePowerupBar();
+      }
+
+      checkPaddleCollision(ball) {
+        const pad = this.paddle;
+        if (ball.y + ball.r >= pad.y && ball.y + ball.r <= pad.y + pad.h &&
+          ball.x >= pad.x - ball.r && ball.x <= pad.x + pad.w + ball.r && ball.vy > 0) {
+          ball.vy = -Math.abs(ball.vy);
+          // Angle based on hit position
+          const hitPos = (ball.x - pad.x) / pad.w;
+          const angle = lerp(-Math.PI * 0.65, -Math.PI * 0.35, hitPos);
+          const speed = ball.getSpeed();
+          if (ENVIRONMENTS[this.env].unstableReflections && Math.random() < 0.15) {
+            ball.vx = Math.cos(angle + rand(-0.3, 0.3)) * speed;
+            ball.vy = Math.sin(angle + rand(-0.1, 0.1)) * speed;
+          } else {
+            ball.vx = Math.cos(angle) * speed;
+            ball.vy = Math.sin(angle) * speed;
+          }
+          ball.y = pad.y - ball.r - 1;
+          this.particles.emit(ball.x, pad.y, {
+            count: 6, color: ENVIRONMENTS[this.env].color,
+            angle: -Math.PI / 2, spread: 0.5, maxSpeed: 3,
+          });
+          this.shake.shake(2);
+          this.combo++;
+          this.comboTimer = 120;
+          this.updateHUD();
+        }
+      }
+
+      checkBrickCollisions(ball) {
+        for (const brick of this.bricks) {
+          if (!brick.alive) continue;
+          const bx = brick.x, by = brick.y;
+          const bw = CFG.BRICK_W, bh = CFG.BRICK_H;
+
+          // AABB + circle
+          const nearX = clamp(ball.x, bx, bx + bw);
+          const nearY = clamp(ball.y, by, by + bh);
+          const dx = ball.x - nearX, dy = ball.y - nearY;
+          const d = Math.hypot(dx, dy);
+
+          if (d < ball.r) {
+            const destroyed = brick.hit(1);
+
+            // Teleport brick
+            if (brick.type === 'teleport' && destroyed) {
+              const pair = this.bricks.find(b => b !== brick && b.type === 'teleport' && b.pairId === brick.pairId && b.alive);
+              if (pair) {
+                ball.x = pair.x + CFG.BRICK_W / 2;
+                ball.y = pair.y + CFG.BRICK_H / 2;
+                this.particles.emitExplosion(pair.x + CFG.BRICK_W / 2, pair.y, '#aa44ff', 15);
+              }
+            }
+
+            if (destroyed) this.onBrickDestroyed(brick, ball.x, ball.y);
+
+            // Reflect
+            if (d === 0) { ball.vy *= -1; continue; }
+            const nx = dx / d, ny = dy / d;
+            const dot = ball.vx * nx + ball.vy * ny;
+            ball.vx -= 2 * dot * nx;
+            ball.vy -= 2 * dot * ny;
+            ball.x = nearX + nx * (ball.r + 1);
+            ball.y = nearY + ny * (ball.r + 1);
+
+            this.shake.shake(3);
+            break;
+          }
+        }
+      }
+
+      onBrickDestroyed(brick, bx, by) {
+        const def = BRICK_TYPES[brick.type];
+        const pts = def.points * this.combo;
+        this.addScore(pts, bx, by);
+        this.particles.emitExplosion(
+          brick.x + CFG.BRICK_W / 2, brick.y + CFG.BRICK_H / 2,
+          def.hitColor || ENVIRONMENTS[this.env].color, 12
+        );
+
+        // Explosive chain
+        if (brick.type === 'explosive') {
+          this.shake.shake(8);
+          for (const other of this.bricks) {
+            if (!other.alive || other === brick) continue;
+            const cx = other.x + CFG.BRICK_W / 2;
+            const cy = other.y + CFG.BRICK_H / 2;
+            const bCx = brick.x + CFG.BRICK_W / 2;
+            const bCy = brick.y + CFG.BRICK_H / 2;
+            if (dist(bCx, bCy, cx, cy) < 100) {
+              const od = other.hit(1);
+              if (od) this.onBrickDestroyed(other, cx, cy);
+            }
+          }
+        }
+
+        // Trigger brick
+        if (brick.type === 'trigger') {
+          for (const b of this.bricks) {
+            if (b.type === 'locked') b.locked = false;
+          }
+        }
+
+        // Drop powerup
+        if (Math.random() < 0.18) {
+          const puTypes = Object.keys(POWERUP_DEFS);
+          const t = puTypes[Math.floor(Math.random() * puTypes.length)];
+          this.powerups.push(new PowerUp(
+            brick.x + CFG.BRICK_W / 2,
+            brick.y + CFG.BRICK_H / 2,
+            t
+          ));
+        }
+      }
+
+      checkPortals(ball) {
+        for (let i = 0; i < this.portals.length; i++) {
+          const p = this.portals[i];
+          if (p.cooldown > 0) continue;
+          if (dist(ball.x, ball.y, p.x, p.y) < p.r + ball.r) {
+            // Find pair
+            const pair = this.portals.find((q, j) => j !== i && q.pairId === p.pairId && q.cooldown === 0);
+            if (pair) {
+              ball.x = pair.x;
+              ball.y = pair.y;
+              p.cooldown = 60;
+              pair.cooldown = 60;
+              this.particles.emitExplosion(pair.x, pair.y, p.color, 12);
+              this.shake.shake(3);
+            }
+          }
+        }
+      }
+
+      checkCircleRect(cx, cy, cr, rx, ry, rw, rh) {
+        const nearX = clamp(cx, rx, rx + rw);
+        const nearY = clamp(cy, ry, ry + rh);
+        return Math.hypot(cx - nearX, cy - nearY) < cr;
+      }
+
+      onWallHit(ball) {
+        this.particles.emit(ball.x, ball.y, {
+          count: 4, color: ENVIRONMENTS[this.env].color,
+          maxSpeed: 2, minSize: 1, maxSize: 3,
+        });
+        this.shake.shake(1.5);
+      }
+
+      applyPowerup(type) {
+        const def = POWERUP_DEFS[type];
+        this.addScore(25, this.paddle.cx, this.paddle.y);
+        this.showPowerupAnnounce(def.label, def.color);
+
+        if (type === 'multiball') {
+          const existing = [...this.balls];
+          for (const b of existing) {
+            if (!b.alive) continue;
+            const nb = new Ball(b.x, b.y,
+              b.vx + rand(-1, 1), -Math.abs(b.vy), this.env);
+            this.balls.push(nb);
+          }
+        } else if (def.duration > 0) {
+          this.activePowerups[type] = (this.activePowerups[type] || 0) + def.duration;
+        }
+      }
+
+      showPowerupAnnounce(label, color) {
+        const el = document.createElement('div');
+        el.className = 'score-popup';
+        el.style.color = color;
+        el.style.left = `${this.paddle.cx}px`;
+        el.style.top = `${this.paddle.y - 30}px`;
+        el.style.fontFamily = 'Orbitron, sans-serif';
+        el.style.fontSize = '11px';
+        el.style.letterSpacing = '2px';
+        el.textContent = label;
+        $('canvas-container').appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+      }
+
+      triggerAnomaly() {
+        const anomalies = [
+          () => {
+            // Gravity flip
+            for (const ball of this.balls) ball.vy *= -0.5;
+            this.showPowerupAnnounce('ANOMALY: GRAVITY FLUX', '#aa44ff');
+          },
+          () => {
+            // Speed burst
+            for (const ball of this.balls) ball.setSpeed(ball.getSpeed() * 1.5);
+            this.showPowerupAnnounce('ANOMALY: SPEED SURGE', '#ff6600');
+          },
+          () => {
+            // Spawn powerup
+            const types = Object.keys(POWERUP_DEFS);
+            this.powerups.push(new PowerUp(rand(100, 700), 100, types[randInt(0, types.length - 1)]));
+            this.showPowerupAnnounce('ANOMALY: ARTIFACT DETECTED', '#00f5ff');
+          },
+        ];
+        anomalies[randInt(0, anomalies.length - 1)]();
+      }
+
+      addScore(pts, x, y) {
+        this.score += pts;
+        if (x !== undefined) {
+          const el = document.createElement('div');
+          el.className = 'score-popup';
+          el.style.color = this.combo > 3 ? '#ffdd00' : '#00f5ff';
+          el.style.left = `${x}px`;
+          el.style.top = `${y - 20}px`;
+          el.textContent = `+${pts}`;
+          $('canvas-container').appendChild(el);
+          setTimeout(() => el.remove(), 900);
+        }
+      }
+
+      loseLife() {
+        this.lives--;
+        this.combo = 1;
+        this.comboTimer = 0;
+        this.updateHUD();
+        this.shake.shake(10);
+        this.particles.emitExplosion(this.paddle.cx, this.paddle.y, '#ff007f', 30);
+
+        if (this.lives <= 0) {
+          this.state = 'gameover';
+          this.showOverlay('GAME OVER', `FINAL SCORE: ${this.score}`, [
+            { id: 'btn-retry', label: 'RETRY', cls: 'primary' },
+            { id: 'btn-menu', label: 'MAIN MENU', cls: 'danger' },
+          ]);
+          $('btn-retry').onclick = () => { this.hideOverlay(); this.start(this.currentLevel); };
+          $('btn-menu').onclick = () => { this.state = 'menu'; this.showMainMenu(); };
+        } else {
+          // Reset ball on paddle
+          this.launched = false;
+          this.balls = [];
+          const b = new Ball(this.paddle.cx, this.paddle.y - CFG.BALL_R - 2, 0, 0, this.env);
+          this.balls.push(b);
+        }
+      }
+
+      levelComplete() {
+        if (this.state !== 'playing') return;
+        this.state = 'levelcomplete';
+
+        const bonusScore = this.lives * 200 + Math.floor(this.combo) * 50;
+        this.score += bonusScore;
+        this.updateHUD();
+
+        const nextIdx = this.currentLevel + 1;
+        const hasNext = nextIdx < LEVELS.length;
+
+        this.showOverlay(
+          'SECTOR CLEAR',
+          `SCORE: ${this.score} · BONUS: +${bonusScore}`,
+          hasNext
+            ? [
+              { id: 'btn-next', label: 'NEXT SECTOR', cls: 'primary' },
+              { id: 'btn-menu2', label: 'MAIN MENU', cls: 'danger' },
+            ]
+            : [
+              { id: 'btn-win', label: 'VICTORY ACHIEVED', cls: 'primary' },
+              { id: 'btn-menu3', label: 'MAIN MENU', cls: 'danger' },
+            ]
+        );
+
+        if (hasNext) {
+          $('btn-next').onclick = () => {
+            this.hideOverlay();
+            this.currentLevel = nextIdx;
+            this.loadLevel(nextIdx);
+            this.state = 'playing';
+            this.announceLevel();
+          };
+          $('btn-menu2').onclick = () => { this.state = 'menu'; this.showMainMenu(); };
+        } else {
+          $('btn-win').onclick = () => { this.showMainMenu(); };
+          $('btn-menu3').onclick = () => { this.state = 'menu'; this.showMainMenu(); };
+        }
+      }
+
+      updateHUD() {
+        $('hud-score').textContent = this.score.toLocaleString();
+        $('hud-combo').textContent = `x${this.combo}`;
+        $('hud-lives').textContent = '◆'.repeat(this.lives) + '◇'.repeat(Math.max(0, CFG.MAX_LIVES - this.lives));
+        $('hud-level').textContent = this.currentLevel + 1;
+      }
+
+      updatePowerupBar() {
+        const bar = $('powerup-bar');
+        bar.innerHTML = '';
+        for (const [type, timer] of Object.entries(this.activePowerups)) {
+          if (timer <= 0) continue;
+          const def = POWERUP_DEFS[type];
+          if (!def || def.duration === 0) continue;
+          const div = document.createElement('div');
+          div.className = 'powerup-icon';
+          div.style.borderColor = def.color;
+          div.style.background = rgbStr(def.color, 0.1);
+          div.style.color = def.color;
+          div.innerHTML = `${def.icon}<div class="powerup-timer" style="width:${(timer / def.duration) * 100}%;background:${def.color}"></div>`;
+          bar.appendChild(div);
+        }
+      }
+
+      showBossBar() {
+        const bb = $('boss-bar');
+        bb.style.display = 'flex';
+      }
+
+      hideBossBar() {
+        $('boss-bar').style.display = 'none';
+      }
+
+      updateBossBar() {
+        if (!this.boss) return;
+        $('boss-hp-inner').style.width = `${(this.boss.hp / this.boss.maxHp) * 100}%`;
+        $('boss-name').textContent = this.boss.name;
+        $('boss-phase').textContent = `PHASE ${this.boss.phase}`;
+      }
+
+      // ============================================================
+      //  RENDERING
+      // ============================================================
+      draw() {
+        const ctx = this.ctx;
+        const envDef = ENVIRONMENTS[this.env];
+
+        ctx.save();
+        ctx.translate(this.shake.x, this.shake.y);
+
+        // Background
+        ctx.fillStyle = envDef.bgColor;
+        ctx.fillRect(0, 0, CFG.GAME_W, CFG.GAME_H);
+
+        // Stars / grid
+        this.drawBackground(ctx, envDef);
+
+        // Gravity zones
+        for (const gz of this.gravityZones) gz.draw(ctx);
+
+        // Portals
+        for (const portal of this.portals) portal.draw(ctx);
+
+        // Bricks
+        for (const brick of this.bricks) brick.draw(ctx, this.env);
+
+        // Obstacles
+        for (const obs of this.obstacles) obs.draw(ctx);
+
+        // Bumpers
+        for (const bmp of this.bumpers) bmp.draw(ctx);
+
+        // Enemies
+        for (const enemy of this.enemies) enemy.draw(ctx);
+
+        // Boss
+        if (this.boss && this.boss.alive) this.boss.draw(ctx);
+
+        // Powerups
+        for (const pu of this.powerups) pu.draw(ctx);
+
+        // Projectiles
+        for (const proj of this.projectiles) proj.draw(ctx);
+
+        // Particles
+        this.particles.draw(ctx);
+
+        // Balls
+        for (const ball of this.balls) ball.draw(ctx, envDef.color);
+
+        // Paddle
+        this.paddle.draw(ctx, this.env);
+
+        // Pre-launch guide
+        if (!this.launched && this.balls[0]) {
+          this.drawLaunchGuide(ctx, envDef);
+        }
+
+        ctx.restore();
+
+        // Boss bar update
+        if (this.boss && this.boss.alive) this.updateBossBar();
+      }
+
+      drawBackground(ctx, envDef) {
+        // Grid
+        ctx.strokeStyle = envDef.gridColor;
+        ctx.lineWidth = 0.5;
+        const gs = 40;
+        for (let x = 0; x <= CFG.GAME_W; x += gs) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CFG.GAME_H); ctx.stroke();
+        }
+        for (let y = 0; y <= CFG.GAME_H; y += gs) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CFG.GAME_W, y); ctx.stroke();
+        }
+
+        // Stars
+        for (const star of this.bgStars) {
+          star.twinkle += 0.02;
+          const alpha = star.brightness * (0.6 + Math.sin(star.twinkle) * 0.4);
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.fillRect(star.x, star.y, star.size, star.size);
+        }
+
+        // Environment-specific effects
+        if (this.env === 'reactor') {
+          // Heat shimmer lines
+          for (let i = 0; i < 3; i++) {
+            const x = 80 + i * 280;
+            const alpha = 0.03 + Math.sin(this.frameCount * 0.05 + i) * 0.02;
+            ctx.fillStyle = `rgba(255,100,0,${alpha})`;
+            ctx.fillRect(x, 0, 140, CFG.GAME_H);
+          }
+        } else if (this.env === 'cryo') {
+          // Ice crystals
+          ctx.strokeStyle = 'rgba(136,204,255,0.05)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 8; i++) {
+            const x = 50 + i * 100;
+            const y = 400 + Math.sin(i) * 60;
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x - 12, y - 20);
+            ctx.moveTo(x, y); ctx.lineTo(x + 12, y - 20);
+            ctx.moveTo(x, y); ctx.lineTo(x, y - 25);
+            ctx.stroke();
+          }
+        } else if (this.env === 'jungle') {
+          // Vines
+          ctx.strokeStyle = 'rgba(0,255,136,0.04)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            const sx = i * 180;
+            ctx.moveTo(sx, 0);
+            ctx.bezierCurveTo(sx + 30, 150, sx - 30, 300, sx + 20, 500);
+            ctx.stroke();
+          }
+        } else if (this.env === 'space') {
+          // Nebula clouds
+          for (let i = 0; i < 3; i++) {
+            const gx = 100 + i * 250;
+            const gy = 150 + i * 80;
+            const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, 80);
+            grad.addColorStop(0, 'rgba(170,0,255,0.04)');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.fillRect(gx - 80, gy - 80, 160, 160);
+          }
+        }
+
+        // Side walls glow
+        const col = envDef.color;
+        const wGrad = ctx.createLinearGradient(0, 0, 8, 0);
+        wGrad.addColorStop(0, rgbStr(col, 0.3));
+        wGrad.addColorStop(1, 'transparent');
+        ctx.fillStyle = wGrad;
+        ctx.fillRect(0, 0, 8, CFG.GAME_H);
+
+        const wGrad2 = ctx.createLinearGradient(CFG.GAME_W - 8, 0, CFG.GAME_W, 0);
+        wGrad2.addColorStop(0, 'transparent');
+        wGrad2.addColorStop(1, rgbStr(col, 0.3));
+        ctx.fillStyle = wGrad2;
+        ctx.fillRect(CFG.GAME_W - 8, 0, 8, CFG.GAME_H);
+      }
+
+      drawLaunchGuide(ctx, envDef) {
+        const ball = this.balls[0];
+        ctx.save();
+        ctx.setLineDash([4, 8]);
+        ctx.strokeStyle = rgbStr(envDef.color, 0.3);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ball.x, ball.y);
+        ctx.lineTo(ball.x, ball.y - 80);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = rgbStr(envDef.color, 0.4);
+        ctx.font = '10px Share Tech Mono';
+        ctx.textAlign = 'center';
+        ctx.fillText('SPACE TO LAUNCH', ball.x, ball.y - 92);
+        ctx.restore();
+      }
+
+      loop() {
+        this.update();
+        this.draw();
+        this.animId = requestAnimationFrame(() => this.loop());
+      }
+
+      // ============================================================
+      //  UI MANAGEMENT
+      // ============================================================
+      showOverlay(title, subtitle, buttons = []) {
+        const ov = $('overlay');
+        ov.innerHTML = `
+      <div class="overlay-title">${title}</div>
+      <div class="overlay-subtitle">${subtitle}</div>
+      ${buttons.map(b => `<button class="menu-btn ${b.cls}" id="${b.id}">${b.label}</button>`).join('')}
+    `;
+        ov.classList.remove('hidden');
+      }
+
+      hideOverlay() {
+        $('overlay').classList.add('hidden');
+      }
+
+      showMainMenu() {
+        $('overlay').innerHTML = `
+      <div class="overlay-title">RICOCHET<br>NEXUS</div>
+      <div class="overlay-subtitle">QUANTUM BRICK DESTRUCTION SYSTEM v2.0</div>
+      <button class="menu-btn primary" id="btn-start">INITIALIZE SEQUENCE</button>
+      <button class="menu-btn" id="btn-levels">SELECT LEVEL</button>
+      <button class="menu-btn" id="btn-editor">LEVEL EDITOR</button>
+      <div style="margin-top:20px;font-size:10px;color:var(--text-secondary);letter-spacing:2px;">
+        MOUSE / ARROW KEYS · SPACE TO LAUNCH · P TO PAUSE
+      </div>
+    `;
+        $('overlay').classList.remove('hidden');
+        this.setupMainMenuButtons();
+        this.hideBossBar();
+      }
+
+      setupMainMenuButtons() {
+        $('btn-start').onclick = () => this.start(0);
+        $('btn-levels').onclick = () => this.showLevelSelect();
+        $('btn-editor').onclick = () => this.showLevelEditor();
+      }
+
+      showLevelSelect() {
+        const ov = $('overlay');
+        ov.innerHTML = `
+      <div class="overlay-title" style="font-size:32px">SELECT SECTOR</div>
+      <div class="level-select-grid">
+        ${LEVELS.map((l, i) => {
+          const env = ENVIRONMENTS[l.env];
+          return `<div class="level-card" onclick="game.start(${i})">
+            <div class="lc-num">${l.id}</div>
+            <div class="lc-name">${l.name}</div>
+            <div class="lc-env" style="color:${env.color};border-color:${env.color}">${env.name}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <button class="menu-btn danger" id="btn-back">BACK</button>
+    `;
+        $('btn-back').onclick = () => this.showMainMenu();
+      }
+
+      showLevelEditor() {
+        const ov = $('overlay');
+        ov.classList.remove('hidden');
+        ov.innerHTML = `
+      <div class="overlay-title" style="font-size:28px">LEVEL EDITOR</div>
+      <div style="font-size:11px;color:var(--text-secondary);letter-spacing:1px;margin-bottom:16px">
+        CLICK GRID TO PLACE BRICKS · RIGHT-CLICK TO ERASE
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:center">
+        <div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;max-width:380px" id="type-palette">
+            ${Object.entries(BRICK_TYPES).map(([k, v]) => `
+              <div class="menu-btn" id="etype-${k}" onclick="editor.selectType('${k}')"
+                style="padding:4px 8px;font-size:9px;min-width:0;border-color:${v.hitColor};color:${v.hitColor}">
+                ${k.toUpperCase()}
+              </div>`).join('')}
+          </div>
+          <canvas id="editor-canvas" width="380" height="220"
+            style="border:1px solid rgba(0,245,255,0.2);display:block;cursor:crosshair;border-radius:2px">
+          </canvas>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <select id="ed-env" style="font-family:Share Tech Mono;font-size:11px;padding:6px;background:#050510;color:#e0f0ff;border:1px solid rgba(0,245,255,0.2)">
+            ${Object.entries(ENVIRONMENTS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+          </select>
+          <button class="menu-btn primary" onclick="editor.testLevel()">TEST LEVEL</button>
+          <button class="menu-btn" onclick="editor.exportJSON()">EXPORT JSON</button>
+          <button class="menu-btn" onclick="editor.importJSON()">IMPORT JSON</button>
+          <button class="menu-btn" onclick="editor.clearGrid()">CLEAR</button>
+          <button class="menu-btn danger" id="btn-back-ed">BACK</button>
+        </div>
+      </div>
+      <div id="ed-json-out" style="font-size:9px;color:var(--text-secondary);margin-top:10px;max-width:480px;word-break:break-all;max-height:80px;overflow:auto;"></div>
+    `;
+        $('btn-back-ed').onclick = () => this.showMainMenu();
+        window.editor = new LevelEditor($('editor-canvas'), this);
+      }
+    }
+
+    // ============================================================
+    //  LEVEL EDITOR
+    // ============================================================
+    class LevelEditor {
+      constructor(canvas, game) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.game = game;
+        this.selectedType = 'normal';
+        this.grid = Array.from({ length: 8 }, () => Array(12).fill(null));
+        this.cellW = canvas.width / 12;
+        this.cellH = canvas.height / 8;
+
+        canvas.addEventListener('mousedown', e => {
+          const r = canvas.getBoundingClientRect();
+          const col = Math.floor((e.clientX - r.left) / this.cellW);
+          const row = Math.floor((e.clientY - r.top) / this.cellH);
+          if (col >= 0 && col < 12 && row >= 0 && row < 8) {
+            if (e.button === 2) {
+              this.grid[row][col] = null;
+            } else {
+              this.grid[row][col] = this.selectedType;
+            }
+            this.render();
+          }
+        });
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+        this.render();
+      }
+
+      selectType(t) {
+        this.selectedType = t;
+        document.querySelectorAll('#type-palette .menu-btn').forEach(b => {
+          b.style.opacity = b.id === `etype-${t}` ? '1' : '0.4';
+        });
+      }
+
+      clearGrid() {
+        this.grid = Array.from({ length: 8 }, () => Array(12).fill(null));
+        this.render();
+      }
+
+      render() {
+        const ctx = this.ctx;
+        ctx.fillStyle = '#020a18';
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 12; c++) {
+            const x = c * this.cellW, y = r * this.cellH;
+            ctx.strokeStyle = 'rgba(0,245,255,0.08)';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(x, y, this.cellW, this.cellH);
+
+            const type = this.grid[r][c];
+            if (type) {
+              const def = BRICK_TYPES[type];
+              ctx.fillStyle = def.color;
+              ctx.fillRect(x + 1, y + 1, this.cellW - 2, this.cellH - 2);
+              ctx.fillStyle = rgbStr(def.hitColor, 0.5);
+              ctx.font = '7px Share Tech Mono';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(type.slice(0, 4).toUpperCase(), x + this.cellW / 2, y + this.cellH / 2);
+            }
+          }
+        }
+      }
+
+      getBricks() {
+        const bricks = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 12; c++) {
+            if (this.grid[r][c]) {
+              bricks.push({ col: c, row: r, type: this.grid[r][c] });
+            }
+          }
+        }
+        return bricks;
+      }
+
+      testLevel() {
+        const env = $('ed-env').value;
+        const bricks = this.getBricks();
+        // Inject custom level
+        const custom = {
+          id: 0, name: 'CUSTOM LEVEL', env,
+          bricks, gravityZones: [], portals: [],
+          enemies: [], obstacles: [], hasBoss: false,
+        };
+        LEVELS.unshift(custom);
+        this.game.currentLevel = 0;
+        this.game.hideOverlay();
+        this.game.start(0);
+        LEVELS.shift(); // remove after starting
+      }
+
+      exportJSON() {
+        const env = $('ed-env').value;
+        const data = JSON.stringify({ env, bricks: this.getBricks() }, null, 2);
+        $('ed-json-out').textContent = data;
+        navigator.clipboard.writeText(data).catch(() => { });
+      }
+
+      importJSON() {
+        const json = prompt('Paste level JSON:');
+        if (!json) return;
+        try {
+          const data = JSON.parse(json);
+          if (data.bricks) {
+            this.clearGrid();
+            for (const b of data.bricks) {
+              if (b.row < 8 && b.col < 12) this.grid[b.row][b.col] = b.type;
+            }
+            if (data.env) $('ed-env').value = data.env;
+            this.render();
+          }
+        } catch (e) {
+          alert('Invalid JSON');
+        }
+      }
+    }
+
+    // ============================================================
+    //  INIT
+    // ============================================================
+    const canvas = $('gameCanvas');
+    const game = new Game(canvas);
+    window.game = game;
+
+    // Draw idle background while on menu
+    function idleDraw() {
+      if (game.state === 'menu') {
+        game.env = 'quantum';
+        game.frameCount++;
+        game.draw();
+        requestAnimationFrame(idleDraw);
+      }
+    }
+    idleDraw();
+
+    // Menu button wiring
+    $('btn-start').onclick = () => game.start(0);
+    $('btn-levels').onclick = () => game.showLevelSelect();
+    $('btn-editor').onclick = () => game.showLevelEditor();
+
+    window.addEventListener('resize', () => game.resize());
+
+    // Prevent right-click
+    document.addEventListener('contextmenu', e => e.preventDefault());
+  </script>
+</body>
+
+</html>
